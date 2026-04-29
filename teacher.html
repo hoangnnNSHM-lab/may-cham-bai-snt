@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bảng điểm Giáo viên — Sàng số nguyên tố</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -213,8 +212,7 @@ const TEACHER_PASSWORD = 'star123';
 // ── Supabase ─────────────────────────────────────────────────────────
 const SUPABASE_URL = 'https://zrwvwbtareuvwecrcqwd.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpyd3Z3YnRhcmV1dndlY3JjZ3dkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NDUyNjgsImV4cCI6MjA5MzAyMTI2OH0.WhgboLNv-P7tOsNreyP1BHFLIWDmhDna9nI44pDUxgA';
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+const SB_HEADERS = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY };
 
 let allData = [];
 
@@ -246,15 +244,17 @@ async function loadScores() {
   document.getElementById('score-table').style.display = 'none';
   document.getElementById('tbl-empty').style.display = 'none';
 
-  const { data, error } = await db
-    .from('submissions')
-    .select('*')
-    .order('submitted_at', { ascending: false });
+  let data, fetchErr;
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/submissions?select=*&order=submitted_at.desc', { headers: SB_HEADERS });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + await res.text());
+    data = await res.json();
+  } catch (e) { fetchErr = e; }
 
   document.getElementById('tbl-loading').style.display = 'none';
 
-  if (error) {
-    alert('Lỗi tải dữ liệu: ' + error.message);
+  if (fetchErr) {
+    alert('Lỗi tải dữ liệu: ' + fetchErr.message);
     return;
   }
 

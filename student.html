@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Máy chấm — Sàng số nguyên tố</title>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -537,8 +536,7 @@ function deepEqual(a, b) {
 // ── Supabase ──────────────────────────────────────────────────────
 const SUPABASE_URL = 'https://zrwvwbtareuvwecrcqwd.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpyd3Z3YnRhcmV1dndlY3JjZ3dkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NDUyNjgsImV4cCI6MjA5MzAyMTI2OH0.WhgboLNv-P7tOsNreyP1BHFLIWDmhDna9nI44pDUxgA';
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+const SB_HEADERS = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
 
 let studentName = '';
 
@@ -560,15 +558,16 @@ function startSession() {
 async function saveResult(pid, score) {
   if (!studentName) return;
   showToast('⏳ Đang lưu kết quả...', '');
-  const { error } = await db.from('submissions').insert({
-    student_name: studentName,
-    problem_id: pid,
-    score: score
-  });
-  if (error) {
-    showToast('❌ Lỗi lưu: ' + error.message, 'err');
-  } else {
+  try {
+    const res = await fetch(SUPABASE_URL + '/rest/v1/submissions', {
+      method: 'POST',
+      headers: { ...SB_HEADERS, 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ student_name: studentName, problem_id: pid, score: score })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     showToast(`✅ Đã lưu: Bài ${pid} — ${score}/100 điểm`, 'ok');
+  } catch (e) {
+    showToast('❌ Lỗi lưu: ' + e.message, 'err');
   }
 }
 
