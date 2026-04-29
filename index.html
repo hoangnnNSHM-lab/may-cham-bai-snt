@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy chấm — Sàng số nguyên tố</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #0d1117;
+  color: #c9d1d9;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 14px;
+  padding: 52px 48px;
+  text-align: center;
+  width: 380px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.icon { font-size: 52px; margin-bottom: 20px; }
+h1 { font-size: 22px; color: #f0f6fc; font-weight: 700; margin-bottom: 6px; }
+.sub { font-size: 13px; color: #8b949e; margin-bottom: 36px; line-height: 1.5; }
+.badge-school {
+  display: inline-block;
+  background: #21262d;
+  border: 1px solid #30363d;
+  border-radius: 20px;
+  font-size: 11px;
+  color: #8b949e;
+  padding: 3px 12px;
+  margin-bottom: 28px;
+}
+.btn-role {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 24px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.btn-student {
+  background: #238636;
+  border-color: #3fb950;
+  color: #fff;
+}
+.btn-student:hover { background: #2ea043; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(46,160,67,0.4); }
+.btn-teacher {
+  background: #1f6feb;
+  border-color: #388bfd;
+  color: #fff;
+}
+.btn-teacher:hover { background: #388bfd; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(56,139,253,0.4); }
+.footer { margin-top: 32px; font-size: 11px; color: #484f58; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">⚗️</div>
+  <h1>Máy chấm bài Python</h1>
+  <div class="badge-school">THCS Ngôi Sao Hoàng Mai</div>
+  <div class="sub">Chủ đề: Sàng Eratosthenes<br>5 bài × 100 test cases mỗi bài</div>
+  <a class="btn-role btn-student" href="student.html">
+    <span style="font-size:20px">👨‍💻</span> Học sinh — Nộp bài
+  </a>
+  <a class="btn-role btn-teacher" href="teacher.html">
+    <span style="font-size:20px">👨‍🏫</span> Giáo viên — Xem điểm
+  </a>
+  <div class="footer">Hệ thống chấm tự động • Python chạy trực tiếp trên trình duyệt</div>
+</div>
+</body>
+</html>

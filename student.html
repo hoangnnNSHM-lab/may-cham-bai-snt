@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy chấm — Sàng số nguyên tố</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #0d1117;
+  color: #c9d1d9;
+  min-height: 100vh;
+  overflow: hidden;
+}
+header {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+}
+header h1 { font-size: 17px; color: #f0f6fc; font-weight: 600; }
+.badge {
+  background: #1f6feb;
+  color: #fff;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+.badge-gray {
+  background: #21262d;
+  color: #8b949e;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 20px;
+}
+#py-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8b949e;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #8b949e;
+  display: inline-block;
+}
+.dot.green { background: #3fb950; }
+.dot.yellow { background: #f8c555; animation: pulse 1s infinite; }
+.dot.red { background: #f85149; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.layout {
+  display: flex;
+  height: calc(100vh - 48px);
+}
+.sidebar {
+  width: 168px;
+  min-width: 168px;
+  background: #161b22;
+  border-right: 1px solid #30363d;
+  padding: 14px 8px;
+  overflow-y: auto;
+}
+.sidebar-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #8b949e;
+  padding: 0 8px;
+  margin-bottom: 10px;
+}
+.prob-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #8b949e;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.4;
+  transition: all 0.12s;
+}
+.prob-btn:hover { background: #21262d; color: #c9d1d9; }
+.prob-btn.active {
+  background: #1f6feb18;
+  border-color: #1f6feb66;
+  color: #58a6ff;
+}
+.prob-btn .num { font-size: 10px; color: #8b949e; display: block; }
+.prob-btn.active .num { color: #79c0ff; }
+.prob-btn .ttl { font-weight: 500; }
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.top-pane {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  border-bottom: 1px solid #30363d;
+}
+.desc-pane {
+  width: 340px;
+  min-width: 280px;
+  background: #0d1117;
+  border-right: 1px solid #30363d;
+  overflow-y: auto;
+  padding: 20px;
+}
+.editor-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.editor-header {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: #8b949e;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.editor-wrap { flex: 1; overflow: hidden; }
+#editor {
+  width: 100%;
+  height: 100%;
+  background: #0d1117;
+  border: none;
+  outline: none;
+  color: #c9d1d9;
+  font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  font-size: 14px;
+  line-height: 1.65;
+  padding: 16px 20px;
+  resize: none;
+  tab-size: 4;
+}
+.editor-footer {
+  background: #161b22;
+  border-top: 1px solid #30363d;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.btn-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 20px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  background: #238636;
+  color: #fff;
+  transition: background 0.12s;
+}
+.btn-grade:hover { background: #2ea043; }
+.btn-grade:disabled { background: #21262d; color: #8b949e; cursor: not-allowed; }
+#grade-status { font-size: 12px; color: #8b949e; }
+.results-pane {
+  height: 260px;
+  min-height: 180px;
+  background: #0d1117;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.results-header {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.score-big { font-size: 22px; font-weight: 700; }
+.prog-wrap {
+  flex: 1;
+  background: #21262d;
+  border-radius: 4px;
+  height: 8px;
+  overflow: hidden;
+}
+.prog-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.filter-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #21262d;
+  flex-shrink: 0;
+}
+.f-btn {
+  padding: 3px 12px;
+  border-radius: 20px;
+  border: 1px solid #30363d;
+  background: transparent;
+  color: #8b949e;
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.12s;
+}
+.f-btn.active { background: #21262d; color: #c9d1d9; border-color: #6e7681; }
+.f-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+.rtable-wrap { flex: 1; overflow-y: auto; }
+.rtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+}
+.rtable th {
+  position: sticky; top: 0;
+  background: #161b22;
+  color: #8b949e;
+  padding: 7px 14px;
+  text-align: left;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid #30363d;
+  font-weight: 600;
+}
+.rtable td {
+  padding: 5px 14px;
+  border-bottom: 1px solid #161b22;
+  vertical-align: middle;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-pass { background: #0d1f0d; }
+.row-fail { background: #1f0d0d; }
+.pass { color: #3fb950; }
+.fail { color: #f85149; }
+.desc-h2 { font-size: 15px; color: #58a6ff; margin-bottom: 14px; font-weight: 600; }
+.section { margin-bottom: 14px; }
+.lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #8b949e; margin-bottom: 5px; }
+.desc-text { font-size: 13px; color: #c9d1d9; line-height: 1.6; }
+.constraint { color: #f8c555; font-family: monospace; font-size: 13px; }
+.ex-table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: monospace; }
+.ex-table th { background: #161b22; color: #8b949e; padding: 5px 10px; text-align: left; font-size: 10px; text-transform: uppercase; }
+.ex-table td { padding: 5px 10px; border-top: 1px solid #21262d; }
+.hint { color: #3fb950; font-size: 12px; font-style: italic; }
+.placeholder {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 100%; color: #8b949e; font-size: 13px; gap: 8px;
+}
+.placeholder .icon { font-size: 32px; }
+.error-box {
+  background: #2d1515; border: 1px solid #f8514966; border-radius: 6px;
+  padding: 12px 16px; margin: 12px 16px; font-family: monospace; font-size: 12px;
+  color: #f85149; white-space: pre-wrap; word-break: break-all; overflow-y: auto; max-height: 180px;
+}
+/* ── Name modal ── */
+#name-modal {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(1,4,9,0.92);
+  display: flex; align-items: center; justify-content: center;
+}
+.name-card {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 14px; padding: 48px 40px;
+  width: 360px; text-align: center;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+}
+.name-card h2 { font-size: 20px; color: #f0f6fc; margin-bottom: 8px; }
+.name-card p  { font-size: 13px; color: #8b949e; margin-bottom: 28px; }
+.name-input {
+  width: 100%; padding: 12px 16px;
+  background: #0d1117; border: 1px solid #30363d;
+  border-radius: 8px; color: #f0f6fc; font-size: 15px;
+  outline: none; text-align: center; margin-bottom: 16px;
+  transition: border-color 0.15s;
+}
+.name-input:focus { border-color: #3fb950; }
+.btn-start {
+  width: 100%; padding: 12px;
+  background: #238636; border: none; border-radius: 8px;
+  color: #fff; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: background 0.15s;
+}
+.btn-start:hover { background: #2ea043; }
+/* ── Save toast ── */
+#save-toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 900;
+  background: #1f6feb; color: #fff; border-radius: 8px;
+  padding: 12px 20px; font-size: 13px; font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
+}
+#save-toast.show { opacity: 1; }
+#save-toast.ok   { background: #238636; }
+#save-toast.err  { background: #b91c1c; }
+/* ── Student name badge in header ── */
+#student-badge {
+  background: #238636; color: #fff;
+  font-size: 11px; padding: 2px 10px;
+  border-radius: 20px; font-weight: 500;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<!-- ── Name Modal ── -->
+<div id="name-modal">
+  <div class="name-card">
+    <div style="font-size:44px;margin-bottom:16px">👨‍💻</div>
+    <h2>Xin chào!</h2>
+    <p>Nhập tên của bạn để bắt đầu làm bài.<br>Kết quả sẽ được lưu tự động.</p>
+    <input class="name-input" id="name-input" type="text"
+      placeholder="Họ và tên..."
+      maxlength="60"
+      onkeydown="if(event.key==='Enter')startSession()">
+    <button class="btn-start" onclick="startSession()">✅ Bắt đầu làm bài</button>
+  </div>
+</div>
+
+<!-- ── Save Toast ── -->
+<div id="save-toast"></div>
+
+<header>
+  <h1>⚗️ Máy chấm bài Python</h1>
+  <span class="badge">Sàng số nguyên tố</span>
+  <span class="badge-gray">6 bài × 100 test</span>
+  <span id="student-badge" id="student-badge"></span>
+  <div id="py-status">
+    <span class="dot yellow" id="py-dot"></span>
+    <span id="py-text">Đang tải Python...</span>
+  </div>
+  <a href="index.html" style="margin-left:12px;font-size:12px;color:#8b949e;text-decoration:none">← Thoát</a>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-title">Danh sách bài</div>
+    <div id="prob-list"></div>
+  </div>
+  <div class="main">
+    <div class="top-pane">
+      <div class="desc-pane" id="desc-pane">
+        <div class="placeholder">
+          <div class="icon">📋</div>
+          <div>Chọn một bài để bắt đầu</div>
+        </div>
+      </div>
+      <div class="editor-pane">
+        <div class="editor-header">
+          <span>solution.py</span>
+          <span id="editor-pid" style="color:#58a6ff"></span>
+        </div>
+        <div class="editor-wrap">
+          <textarea id="editor" spellcheck="false"
+            placeholder="# Viết hàm solve() ở đây&#10;def solve(...):&#10;    pass"></textarea>
+        </div>
+        <div class="editor-footer">
+          <button class="btn-grade" id="grade-btn" onclick="doGrade()">▶ Chấm bài</button>
+          <span id="grade-status"></span>
+        </div>
+      </div>
+    </div>
+    <div class="results-pane" id="results-pane">
+      <div class="placeholder" style="height:100%">
+        <div class="icon">📊</div>
+        <div>Nhấn "Chấm bài" để xem kết quả</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Problem metadata ──────────────────────────────────────────────
+const META = {
+  1: {
+    title: 'Liệt kê số nguyên tố',
+    desc: 'Cho số nguyên dương n. Liệt kê tất cả số nguyên tố ≤ n theo thứ tự tăng dần.',
+    func: 'def solve(n):',
+    constraint: '1 ≤ n ≤ 100,000',
+    examples: [['solve(10)', '[2, 3, 5, 7]'], ['solve(1)', '[]'], ['solve(2)', '[2]'], ['solve(20)', '[2, 3, 5, 7, 11, 13, 17, 19]']],
+    hint: 'Sàng Eratosthenes — đánh dấu hợp số, thu tất cả số chưa bị đánh dấu',
+  },
+  2: {
+    title: 'Đếm số nguyên tố ≤ n',
+    desc: 'Cho số nguyên dương n. Trả về số lượng số nguyên tố nhỏ hơn hoặc bằng n.',
+    func: 'def solve(n):',
+    constraint: '1 ≤ n ≤ 1,000,000',
+    examples: [['solve(10)', '4'], ['solve(1)', '0'], ['solve(2)', '1'], ['solve(100)', '25']],
+    hint: 'Sàng rồi đếm, hoặc dùng prefix count',
+  },
+  3: {
+    title: 'Số nguyên tố thứ k',
+    desc: 'Cho số nguyên dương k. Tìm số nguyên tố thứ k (tính từ 1).',
+    func: 'def solve(k):',
+    constraint: '1 ≤ k ≤ 10,000',
+    examples: [['solve(1)', '2'], ['solve(2)', '3'], ['solve(5)', '11'], ['solve(10)', '29']],
+    hint: 'Sàng đủ lớn (≥ 104,730 để bao phủ 10,000 số nguyên tố đầu) rồi lấy phần tử thứ k',
+  },
+  4: {
+    title: 'Đếm số nguyên tố trong [L, R]',
+    desc: 'Cho hai số nguyên dương L và R (L ≤ R). Đếm số lượng số nguyên tố trong đoạn [L, R].',
+    func: 'def solve(L, R):',
+    constraint: '1 ≤ L ≤ R ≤ 1,000,000',
+    examples: [['solve(1, 10)', '4'], ['solve(10, 20)', '4'], ['solve(2, 2)', '1'], ['solve(4, 6)', '1']],
+    hint: 'Sàng + prefix count → count(L,R) = pc[R] − pc[L−1]',
+  },
+  5: {
+    title: 'Tổng các số nguyên tố ≤ n',
+    desc: 'Cho số nguyên dương n. Tính tổng tất cả các số nguyên tố nhỏ hơn hoặc bằng n.',
+    func: 'def solve(n):',
+    constraint: '1 ≤ n ≤ 1,000,000',
+    examples: [['solve(10)', '17'], ['solve(1)', '0'], ['solve(5)', '10'], ['solve(100)', '1060']],
+    hint: 'Sàng + prefix sum',
+  },
+  6: {
+    title: 'Phân tích thừa số nguyên tố',
+    desc: 'Cho số nguyên dương n. Trả về danh sách các thừa số nguyên tố của n theo thứ tự tăng dần (kể cả các thừa số trùng lặp).',
+    func: 'def solve(n):',
+    constraint: '2 ≤ n ≤ 1,000,000',
+    examples: [['solve(2)', '[2]'], ['solve(12)', '[2, 2, 3]'], ['solve(360)', '[2, 2, 2, 3, 3, 5]'], ['solve(1000000)', '[2, 2, 2, 2, 2, 2, 5, 5, 5, 5, 5, 5]']],
+    hint: 'Xây dựng mảng SPF (Smallest Prime Factor) bằng sàng, rồi liên tục chia n cho spf[n] cho đến khi n = 1',
+  },
+};
+
+// ── Reference sieve in JS ─────────────────────────────────────────
+const MAX_N = 1000000;
+let PRIMES, PC, PS;
+
+function buildSieve() {
+  const b = new Uint8Array(MAX_N + 1).fill(1);
+  b[0] = b[1] = 0;
+  for (let i = 2; i * i <= MAX_N; i++) {
+    if (b[i]) for (let j = i * i; j <= MAX_N; j += i) b[j] = 0;
+  }
+  PRIMES = [];
+  PC = new Int32Array(MAX_N + 1);
+  PS = new Float64Array(MAX_N + 1);
+  for (let i = 1; i <= MAX_N; i++) {
+    if (b[i]) PRIMES.push(i);
+    PC[i] = PC[i - 1] + b[i];
+    PS[i] = PS[i - 1] + (b[i] ? i : 0);
+  }
+}
+
+// ── Seeded RNG (mulberry32) ───────────────────────────────────────
+function makeRng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rng = makeRng(31415926);
+const ri = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+
+// ── Generate test inputs ──────────────────────────────────────────
+let TC_INPUTS = null;
+
+function buildTestCases() {
+  TC_INPUTS = {};
+
+  const p1 = [1,2,3,4,5,6,7,8,9,10,11,12,13,17,19,20,25,30,50,100,200,500,1000].map(n => [n]);
+  while (p1.length < 100) p1.push([ri(1, 100000)]);
+  TC_INPUTS[1] = p1.slice(0, 100);
+
+  const p2 = [1,2,3,4,5,10,20,50,100,1000,10000,100000,MAX_N].map(n => [n]);
+  while (p2.length < 100) p2.push([ri(1, MAX_N)]);
+  TC_INPUTS[2] = p2.slice(0, 100);
+
+  const p3 = [1,2,3,4,5,6,7,8,9,10,20,50,100,500,1000].map(k => [k]);
+  while (p3.length < 100) p3.push([ri(1, 10000)]);
+  TC_INPUTS[3] = p3.slice(0, 100);
+
+  const p4 = [[1,1],[1,2],[2,2],[1,10],[2,3],[4,4],[10,20],[97,103],[999983,MAX_N],[1,MAX_N]];
+  while (p4.length < 100) {
+    const L = ri(1, MAX_N - 1);
+    p4.push([L, ri(L, Math.min(L + 50000, MAX_N))]);
+  }
+  TC_INPUTS[4] = p4.slice(0, 100);
+
+  const p5 = [1,2,3,5,10,20,50,100,1000,10000].map(n => [n]);
+  while (p5.length < 100) p5.push([ri(1, MAX_N)]);
+  TC_INPUTS[5] = p5.slice(0, 100);
+
+  const p6 = [2,3,4,6,8,12,30,60,100,360,1024,999983,1000000].map(n => [n]);
+  while (p6.length < 100) p6.push([ri(2, MAX_N)]);
+  TC_INPUTS[6] = p6.slice(0, 100);
+}
+
+function getExpected(pid, inp) {
+  switch (pid) {
+    case 1: return Array.from(PRIMES.slice(0, PC[inp[0]]));
+    case 2: return PC[inp[0]];
+    case 3: return PRIMES[inp[0] - 1];
+    case 4: return PC[inp[1]] - PC[inp[0] - 1];
+    case 5: return PS[inp[0]];
+    case 6: { let n = inp[0]; const f = []; for (let p = 2; p * p <= n; p++) { while (n % p === 0) { f.push(p); n = Math.floor(n / p); } } if (n > 1) f.push(n); return f; }
+  }
+}
+
+function deepEqual(a, b) {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b)) return false;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+// ── Supabase ──────────────────────────────────────────────────────
+const SUPABASE_URL = 'https://zrwvwbtareuvwecrcqwd.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpyd3Z3YnRhcmV1dndlY3JjZ3dkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NDUyNjgsImV4cCI6MjA5MzAyMTI2OH0.WhgboLNv-P7tOsNreyP1BHFLIWDmhDna9nI44pDUxgA';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let studentName = '';
+
+function startSession() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) {
+    document.getElementById('name-input').focus();
+    document.getElementById('name-input').style.borderColor = '#f85149';
+    setTimeout(() => document.getElementById('name-input').style.borderColor = '#30363d', 1500);
+    return;
+  }
+  studentName = name;
+  document.getElementById('name-modal').style.display = 'none';
+  const badge = document.getElementById('student-badge');
+  badge.textContent = '👤 ' + name;
+  badge.style.display = 'inline-block';
+}
+
+async function saveResult(pid, score) {
+  if (!studentName) return;
+  showToast('⏳ Đang lưu kết quả...', '');
+  const { error } = await db.from('submissions').insert({
+    student_name: studentName,
+    problem_id: pid,
+    score: score
+  });
+  if (error) {
+    showToast('❌ Lỗi lưu: ' + error.message, 'err');
+  } else {
+    showToast(`✅ Đã lưu: Bài ${pid} — ${score}/100 điểm`, 'ok');
+  }
+}
+
+let toastTimer = null;
+function showToast(msg, type) {
+  const t = document.getElementById('save-toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 3000);
+}
+
+// ── Pyodide ───────────────────────────────────────────────────────
+let pyodide = null;
+let pyReady = false;
+
+async function initPyodide() {
+  setPyStatus('yellow', 'Đang tải Python...');
+  try {
+    pyodide = await loadPyodide();
+    pyReady = true;
+    setPyStatus('green', 'Python sẵn sàng ✓');
+  } catch (e) {
+    setPyStatus('red', 'Lỗi tải Python');
+    console.error(e);
+  }
+}
+
+function setPyStatus(color, text) {
+  document.getElementById('py-dot').className = 'dot ' + color;
+  document.getElementById('py-text').textContent = text;
+}
+
+// ── Grading ───────────────────────────────────────────────────────
+let currentPid = 1;
+
+async function doGrade() {
+  if (!pyReady) { alert('Python runtime chưa sẵn sàng. Vui lòng chờ...'); return; }
+  const code = document.getElementById('editor').value.trim();
+  if (!code) { alert('Hãy viết code trước!'); return; }
+
+  const btn = document.getElementById('grade-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang chấm...';
+  document.getElementById('grade-status').textContent = 'Đang chạy 100 test cases...';
+
+  document.getElementById('results-pane').innerHTML = `
+    <div class="placeholder" style="height:100%">
+      <div class="icon">⏳</div><div>Đang chạy 100 test cases...</div>
+    </div>`;
+
+  try {
+    await grade(code, currentPid);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ Chấm bài';
+    document.getElementById('grade-status').textContent = '';
+  }
+}
+
+async function grade(code, pid) {
+  const inputs = TC_INPUTS[pid];
+
+  // Pass data via pyodide globals to avoid string-escaping issues
+  pyodide.globals.set('_student_code', code);
+  pyodide.globals.set('_test_inputs_json', JSON.stringify(inputs));
+
+  const pyRunner = `
+import json as _j, types as _t, sys as _sys
+_sys.setrecursionlimit(500000)
+
+_m = _t.ModuleType('student')
+try:
+    exec(compile(_student_code, '<student>', 'exec'), _m.__dict__)
+    _fn = _m.solve
+    _init_ok = True
+    _init_err = None
+except Exception as _e:
+    _init_ok = False
+    _init_err = str(_e)
+
+_inputs = _j.loads(_test_inputs_json)
+_results = []
+if not _init_ok:
+    for _ in _inputs:
+        _results.append({'g': None, 'e': _init_err})
+else:
+    if not callable(getattr(_m, 'solve', None)):
+        for _ in _inputs:
+            _results.append({'g': None, 'e': 'Chua dinh nghia ham solve()'})
+    else:
+        for _a in _inputs:
+            try:
+                _r = _fn(*_a)
+                if hasattr(_r, '__iter__') and not isinstance(_r, (str, int, float, bool)):
+                    _r = list(_r)
+                _results.append({'g': _r, 'e': None})
+            except Exception as _e:
+                _results.append({'g': None, 'e': str(_e)[:200]})
+
+_j.dumps(_results)
+`;
+
+  let outputs;
+  try {
+    const raw = pyodide.runPython(pyRunner);
+    outputs = JSON.parse(raw);
+  } catch (e) {
+    showError(String(e));
+    return;
+  }
+
+  let score = 0;
+  const rows = [];
+  for (let i = 0; i < inputs.length; i++) {
+    const inp = inputs[i];
+    const out = outputs[i];
+    const exp = getExpected(pid, inp);
+    const got = out.g;
+    const err = out.e;
+    const passed = !err && deepEqual(got, exp);
+    if (passed) score++;
+    rows.push({ id: i + 1, inp, exp, got, passed, err });
+  }
+
+  renderResults(score, rows);
+  saveResult(pid, score);
+}
+
+function showError(msg) {
+  document.getElementById('results-pane').innerHTML = `
+    <div class="results-header"><span style="color:#f85149;font-weight:600">⚠ Lỗi chạy code</span></div>
+    <div class="error-box">${esc(msg)}</div>`;
+}
+
+// ── Render results ────────────────────────────────────────────────
+let _allRows = [];
+
+function renderResults(score, rows) {
+  _allRows = rows;
+  const total = rows.length;
+  const pct = (score / total * 100).toFixed(1);
+  const col = score === total ? '#3fb950' : score >= 80 ? '#58a6ff' : score >= 50 ? '#f8c555' : '#f85149';
+
+  document.getElementById('results-pane').innerHTML = `
+    <div class="results-header">
+      <span class="score-big" style="color:${col}">${score}/${total}</span>
+      <span style="font-size:12px;color:#8b949e">${pct}% passed</span>
+      <div class="prog-wrap">
+        <div class="prog-fill" id="pbar" style="width:0;background:linear-gradient(90deg,${col},${col}88)"></div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <span style="font-size:11px;color:#8b949e;align-self:center">Lọc:</span>
+      <button class="f-btn active" onclick="setFilter('all',this)">Tất cả (${total})</button>
+      <button class="f-btn" onclick="setFilter('pass',this)">✓ Pass (${score})</button>
+      <button class="f-btn" onclick="setFilter('fail',this)">✗ Fail (${total - score})</button>
+    </div>
+    <div class="rtable-wrap">
+      <table class="rtable">
+        <thead><tr>
+          <th style="width:36px">#</th>
+          <th>Input</th>
+          <th>Expected</th>
+          <th>Got / Error</th>
+          <th style="width:56px;text-align:center">Kết quả</th>
+        </tr></thead>
+        <tbody id="rtbody"></tbody>
+      </table>
+    </div>`;
+
+  setTimeout(() => {
+    document.getElementById('pbar').style.width = pct + '%';
+    renderTable('all');
+  }, 40);
+}
+
+function setFilter(mode, el) {
+  document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderTable(mode);
+}
+
+function renderTable(mode) {
+  let html = '';
+  for (const r of _allRows) {
+    if (mode === 'pass' && !r.passed) continue;
+    if (mode === 'fail' && r.passed) continue;
+    const inpStr = JSON.stringify(r.inp.length === 1 ? r.inp[0] : r.inp);
+    const expStr = JSON.stringify(r.exp);
+    const gotStr = r.err
+      ? `<span class="fail" title="${esc(r.err)}">${esc(r.err.substring(0, 70))}${r.err.length > 70 ? '…' : ''}</span>`
+      : esc(JSON.stringify(r.got));
+    const badge = r.passed
+      ? '<span class="pass" style="font-size:15px">✓</span>'
+      : '<span class="fail" style="font-size:15px">✗</span>';
+    html += `<tr class="${r.passed ? 'row-pass' : 'row-fail'}">
+      <td style="color:#8b949e;text-align:center;font-size:11px">${r.id}</td>
+      <td>${esc(inpStr)}</td>
+      <td>${esc(expStr)}</td>
+      <td>${r.err ? gotStr : esc(JSON.stringify(r.got))}</td>
+      <td style="text-align:center">${badge}</td>
+    </tr>`;
+  }
+  if (!html) html = `<tr><td colspan="5" style="text-align:center;color:#8b949e;padding:16px">Không có kết quả nào</td></tr>`;
+  document.getElementById('rtbody').innerHTML = html;
+}
+
+// ── UI helpers ────────────────────────────────────────────────────
+function esc(s) {
+  if (s === null || s === undefined) return '<span style="color:#8b949e">null</span>';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderSidebar() {
+  let html = '';
+  for (let i = 1; i <= 6; i++) {
+    html += `<button class="prob-btn" id="pb-${i}" onclick="selectProblem(${i})">
+      <span class="num">Bài ${i}</span>
+      <span class="ttl">${META[i].title}</span>
+    </button>`;
+  }
+  document.getElementById('prob-list').innerHTML = html;
+}
+
+function selectProblem(pid) {
+  currentPid = pid;
+  document.querySelectorAll('.prob-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('pb-' + pid).classList.add('active');
+  document.getElementById('editor-pid').textContent = 'Bài ' + pid;
+  renderDesc(pid);
+  document.getElementById('results-pane').innerHTML = `
+    <div class="placeholder" style="height:100%">
+      <div class="icon">📊</div><div>Nhấn "Chấm bài" để xem kết quả</div>
+    </div>`;
+}
+
+function renderDesc(pid) {
+  const m = META[pid];
+  const exRows = m.examples.map(([call, out]) =>
+    `<tr><td style="color:#79c0ff">${esc(call)}</td>
+         <td style="color:#8b949e">→</td>
+         <td style="color:#3fb950">${esc(out)}</td></tr>`
+  ).join('');
+  document.getElementById('desc-pane').innerHTML = `
+    <div class="desc-h2">Bài ${pid}: ${m.title}</div>
+    <div class="section">
+      <div class="lbl">Mô tả</div>
+      <div class="desc-text">${esc(m.desc)}</div>
+    </div>
+    <div class="section">
+      <div class="lbl">Hàm cần viết</div>
+      <code style="color:#f8c555;font-family:monospace;font-size:13px">${esc(m.func)}</code>
+    </div>
+    <div class="section">
+      <div class="lbl">Ràng buộc</div>
+      <span class="constraint">${esc(m.constraint)}</span>
+    </div>
+    <div class="section">
+      <div class="lbl">Ví dụ</div>
+      <table class="ex-table">
+        <tr><th>Gọi hàm</th><th></th><th>Kết quả</th></tr>
+        ${exRows}
+      </table>
+    </div>
+    <div class="section">
+      <div class="lbl">Gợi ý</div>
+      <div class="hint">💡 ${esc(m.hint)}</div>
+    </div>`;
+}
+
+// Tab key → 4 spaces
+document.getElementById('editor').addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = e.target.selectionStart, n = e.target.selectionEnd;
+    e.target.value = e.target.value.slice(0, s) + '    ' + e.target.value.slice(n);
+    e.target.selectionStart = e.target.selectionEnd = s + 4;
+  }
+});
+
+// ── Init ──────────────────────────────────────────────────────────
+buildSieve();
+buildTestCases();
+renderSidebar();
+selectProblem(1);
+initPyodide(); // load Python runtime in background
+</script>
+</body>
+</html>
