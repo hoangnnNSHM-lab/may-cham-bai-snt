@@ -1,4 +1,4 @@
-const SUPABASE_URL = 'https://zrwvwbtareuvwecrcqwd.supabase.co';
+const SUPABASE_URL = 'https://zrwvwbtareuvwecrcgwd.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpyd3Z3YnRhcmV1dndlY3JjZ3dkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NDUyNjgsImV4cCI6MjA5MzAyMTI2OH0.WhgboLNv-P7tOsNreyP1BHFLIWDmhDna9nI44pDUxgA';
 
 export default async function handler(req, res) {
