@@ -559,9 +559,9 @@ async function saveResult(pid, score) {
   if (!studentName) return;
   showToast('⏳ Đang lưu kết quả...', '');
   try {
-    const res = await fetch(SUPABASE_URL + '/rest/v1/submissions', {
+    const res = await fetch('/api/submit', {
       method: 'POST',
-      headers: { ...SB_HEADERS, 'Prefer': 'return=minimal' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ student_name: studentName, problem_id: pid, score: score })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
